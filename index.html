@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>流觴墨韻：五十題文心雅集</title>
+    <!-- 引入 Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 設置字體為更具古意的宋體或楷體風格，如果系統支持 */
+        body {
+            font-family: 'Inter', 'Noto Serif TC', 'KaiTi', serif;
+            background-color: #f5f0e6; /* 仿古宣紙色 */
+        }
+        .game-container {
+            max-width: 600px;
+            background-color: #ffffff; /* 內層白紙 */
+            border: 8px solid #755030; /* 魏晉古木或墨硯邊框 */
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        .stream-bar-wrapper {
+             /* Wrapper for stream bar and the wine glass icon */
+             position: relative;
+             display: flex;
+             align-items: center;
+             gap: 8px; /* Space between bar and icon */
+        }
+        .stream-bar-container {
+            flex-grow: 1; /* Allow the bar to take remaining space */
+            border: 2px solid #5d4037; /* 仿青石或玉石渠道邊緣 */
+            background-color: #e0e0e0;
+            position: relative;
+        }
+        .stream-bar {
+            height: 14px;
+            /* 模擬清澈的水流漸變 */
+            background: linear-gradient(90deg, #1c7c59, #38bdf8); 
+            transition: width 0.1s linear;
+        }
+        .calligraphy-text {
+            /* 顯示短語/問題的區域 */
+            font-size: 1.8rem; 
+            line-height: 2.8rem;
+            min-height: 120px; 
+            color: #1c1917; /* 深墨色 */
+            letter-spacing: 2px;
+            text-align: center; /* 居中顯示 */
+            white-space: pre-wrap;
+        }
+        /* 專門為填字空位設計的樣式 */
+        .blank-char {
+            display: inline-block;
+            width: 1.8rem;
+            text-align: center;
+            border-bottom: 3px dashed #755030; /* 虛線墨痕 */
+            margin: 0 2px;
+            padding: 0 1px;
+            font-weight: bold;
+        }
+        /* 選項按鈕風格：仿玉石或深色硯石 */
+        .option-button {
+            background-color: #3e5f58; /* 沉靜的墨綠/玉石色 */
+            color: #f5f0e6;
+            transition: all 0.2s;
+            box-shadow: 0 4px #2a413d; /* 立體陰影 */
+            text-align: left; /* 測驗模式下左對齊選項文字 */
+            padding: 1rem 1.5rem;
+            font-size: 1.1rem;
+            line-height: 1.5;
+            min-height: 60px; /* 確保點擊區域足夠大 */
+        }
+        .option-button:hover {
+            background-color: #558076;
+        }
+        .option-button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px #2a413d;
+        }
+        /* 模式切換及開始按鈕樣式 */
+        .start-button-style {
+            background-color: #755030; /* 深棕色 */
+            color: #ffffff;
+            box-shadow: 0 6px #5d4037;
+            font-size: 1.25rem;
+            padding: 0.75rem 2rem;
+            margin-top: 10px;
+        }
+        .start-button-style:hover {
+            background-color: #8c6a4d;
+        }
+        .start-button-style:active {
+            transform: translateY(3px);
+            box-shadow: 0 3px #5d4037;
+        }
+        .modal-mode-button {
+            background-color: #3e5f58;
+            color: #f5f0e6;
+            box-shadow: 0 4px #2a413d;
+            padding: 0.75rem 1.5rem;
+            font-size: 1.1rem;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        .modal-mode-button:hover {
+            background-color: #558076;
+        }
+        .modal-mode-button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px #2a413d;
+        }
+        .explanation-box {
+            /* Base style */
+            background-color: #f0fdf4; /* 淺綠色背景 */
+            border-left: 5px solid #10b981;
+            padding: 1rem;
+            margin-top: 1rem;
+            text-align: left;
+            font-size: 0.95rem;
+            color: #166534;
+            max-height: 200px; /* 限制高度 */
+            overflow-y: auto; /* 允許滾動 */
+        }
+        /* 填字模式專屬講解框 */
+        .fill-explanation-box {
+            background-color: #fefce8; /* 淺黃色背景 */
+            border-left: 5px solid #facc15;
+            color: #78350f;
+            font-weight: 500;
+        }
+        /* 酒杯圖標樣式 */
+        #wine-glass-icon {
+            font-size: 1.5rem;
+            line-height: 1;
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.3)); /* 給酒杯添加陰影以突出 */
+        }
+    </style>
+</head>
+<body class="p-4 flex items-center justify-center min-h-screen">
+
+    <div id="game-container" class="game-container w-full rounded-2xl p-6 md:p-10">
+        <h1 class="text-4xl font-bold text-center text-[#755030] mb-2">流觴墨韻：五十題文心雅集</h1>
+        <p class="text-md text-center text-gray-600 mb-8">選擇模式，開始您的魏晉雅集之旅。</p>
+
+        <!-- 遊戲狀態顯示 -->
+        <div class="flex justify-between items-center mb-6 text-xl">
+            <div class="text-[#5d4037] font-semibold">積墨: <span id="score">0</span></div>
+            <div class="text-[#3e5f58]">連詠: <span id="streak">0</span></div>
+        </div>
+
+        <!-- 水流計時器 (Stream Bar) - 仿曲水流觴 -->
+        <div class="stream-bar-wrapper h-5 mb-10">
+            <div class="stream-bar-container h-5 rounded-full overflow-hidden shadow-lg">
+                <div id="stream-timer" class="stream-bar rounded-full" style="width: 100%;"></div>
+            </div>
+            <!-- 酒杯圖標 -->
+            <div id="wine-glass-icon" role="img" aria-label="酒杯圖標">🍷</div>
+        </div>
+        
+        <!-- 進度顯示 -->
+        <div class="text-sm text-right text-gray-500 mb-4">
+            模式: <span id="mode-display">未啟動</span> | 進度: <span id="progress-count">0/0</span>
+        </div>
+
+        <!-- 蘭亭名句/問題展示區 -->
+        <div class="calligraphy-text text-center font-serif mb-12 p-6 bg-gray-50/50 rounded-lg border border-gray-300 shadow-inner" id="phrase-display">
+            正在鋪紙研墨...
+        </div>
+
+        <!-- 填字選項區 -->
+        <div id="options-container" class="grid grid-cols-2 gap-5">
+            <!-- 選項按鈕將由 JS 生成 -->
+        </div>
+
+        <!-- 訊息彈窗 -->
+        <div id="message-box" class="fixed inset-0 bg-black bg-opacity-70 hidden items-center justify-center p-4 z-50">
+            <div id="modal-content" class="bg-white rounded-xl p-8 text-center shadow-2xl transform transition-all scale-100 border-4 border-[#755030] max-w-xl w-full">
+                <h2 id="message-title" class="text-3xl font-bold mb-4 text-[#755030]">蘭亭序開卷</h2>
+                <p id="message-content" class="text-gray-700 mb-8 text-lg">高山仰止，流觴曲水。請選擇您想挑戰的模式：</p>
+                <div id="modal-explanation" class="explanation-box mt-4 hidden"></div> 
+                <div id="modal-buttons" class="flex flex-col space-y-3">
+                    <!-- 模式按鈕將由 JS 注入 -->
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script type="module">
+        // --- 數據定義 ---
+        const FULL_TEXT = "永和九年，歲在癸丑，暮春之初，會于會稽山陰之蘭亭，修禊事也。群賢畢至，少長咸集。此地有崇山峻嶺，茂林修竹；又有清流激湍，映帶左右，引以為流觴曲水，列坐其次。雖無絲竹管絃之盛，一觴一詠，亦足以暢敘幽情。\n\n是日也，天朗氣清，惠風和暢。仰觀宇宙之大，俯察品類之盛，所以遊目騁懷，足以極視聽之娛，信可樂也。\n\n夫人之相與，俯仰一世。或取諸懷抱，悟言一室之內；或因寄所託，放浪形骸之外。雖趣舍萬殊，靜躁不同，當其欣于所遇，暫得于己，快然自足，不知老之將至。及其所之既倦，情隨事遷，感慨係之矣。向之所欣，俯仰之間，已為陳跡，猶不能不以之興懷。況脩短隨化，終期于盡。古人云：「死生亦大矣。」豈不痛哉！\n\n每覽昔人興感之由，若合一契，未嘗不臨文嗟悼，不能喻之于懷。固知一死生為虛誕，齊彭殤為妄作。後之視今，亦猶今之視昔。悲夫！故列敘時人，錄其所述，雖世殊事異，所以興懷，其致一也。後之覽者，亦將有感于斯文。";
+        const ALL_CHARS = FULL_TEXT.split('');
+        const NON_GUESSABLE_CHARS = ['，', '。', '；', '：', '「', '」', '、', '？', '！', '\n', ' ', '《', '》']; 
+        const CONTEXT_WINDOW_SIZE = 12; 
+        
+        // --- 全文分段與翻譯 (修正後的核心數據結構) ---
+        const LAN_TING_SEGMENTS = [
+            // 1st Paragraph (5 Segments)
+            { original: "永和九年，歲在癸丑，暮春之初，會于會稽山陰之蘭亭，修禊事也。", translation: "永和九年，歲次是癸丑年，在春季的末期剛開始時，我們在會稽山陰的蘭亭聚會，舉行了修禊的活動。" },
+            { original: "群賢畢至，少長咸集。", translation: "所有賢能之士都到齊了，年輕人和年長者全部聚集在一起。" },
+            { original: "此地有崇山峻嶺，茂林修竹；又有清流激湍，映帶左右，引以為流觴曲水，列坐其次。", translation: "此處有高大陡峭的山嶺、茂盛的樹林和挺拔的竹子；又有清澈的溪水，水勢激盪急促，環繞在左右兩側，將其引導過來形成曲水流觴的活動，大家依序坐在水渠的旁邊。" },
+            { original: "雖無絲竹管絃之盛，一觴一詠，亦足以暢敘幽情。", translation: "雖然沒有管絃樂器的盛大演奏，但一杯酒一首詩，也足以盡情地抒發內心的深厚情懷。" },
+            
+            // 2nd Paragraph (2 Segments)
+            { original: "是日也，天朗氣清，惠風和暢。", translation: "這一天，天空晴朗，空氣清新，微風柔和，氣候溫暖舒暢。" },
+            { original: "仰觀宇宙之大，俯察品類之盛，所以遊目騁懷，足以極視聽之娛，信可樂也。", translation: "抬頭觀看宇宙的廣闊無邊，低頭觀察萬物種類的繁盛景象，因此可以放眼縱觀，舒展胸懷，足以盡情享受視覺和聽覺帶來的快樂，確實是值得快樂的事啊。" },
+            
+            // 3rd Paragraph (7 Segments)
+            { original: "夫人之相與，俯仰一世。", translation: "至於人與人之間相處，轉眼之間便度過了一生。" },
+            { original: "或取諸懷抱，悟言一室之內；或因寄所託，放浪形骸之外。", translation: "有人是抒發自己的胸懷抱負，在室內相對而談；有人是通過有所寄託的事物，放縱心神不受外在形體的拘束。" },
+            { original: "雖趣舍萬殊，靜躁不同，當其欣于所遇，暫得于己，快然自足，不知老之將至。", translation: "雖然人們的志向和取捨千差萬別，心境或安靜或浮動，各不相同，但當他們對於所遇到的事情感到歡欣快樂，暫時從中有所收穫時，就會快樂而自得滿足，竟然不知道老年即將到來。" },
+            { original: "及其所之既倦，情隨事遷，感慨係之矣。", translation: "等到對於所寄託的事物已經感到厭倦時，情感也會隨著事物的變化而轉移，感慨就隨之而產生了。" },
+            { original: "向之所欣，俯仰之間，已為陳跡，猶不能不以之興懷。", translation: "先前所感到歡欣的事物，轉眼之間，已經成為過去的舊事，仍然不能不因此而引發感懷。" },
+            { original: "況脩短隨化，終期于盡。", translation: "更何況生命的長短隨著自然變化，最終都會走向終結。" },
+            { original: "古人云：「死生亦大矣。」豈不痛哉！", translation: "古人說：「死生也是人生中的大事啊。」難道不讓人感到悲痛嗎？" },
+            
+            // 4th Paragraph (5 Segments)
+            { original: "每覽昔人興感之由，若合一契，未嘗不臨文嗟悼，不能喻之于懷。", translation: "每次看到古人產生感懷的原因，就好像與我的心境完全吻合，未嘗不面對著他們的文章而感嘆悲傷，不能將這種道理說清楚或釋懷於心。" },
+            { original: "固知一死生為虛誕，齊彭殤為妄作。", translation: "本來就知道將生死看作一樣是虛妄荒誕的言論，把長壽和短命看作一樣是荒謬不實的說法（暗指莊子）。" },
+            { original: "後之視今，亦猶今之視昔。", translation: "後代的人看現在，也就像現在的人看古代一樣。" },
+            { original: "悲夫！", translation: "真是令人悲傷啊！" },
+            { original: "故列敘時人，錄其所述，雖世殊事異，所以興懷，其致一也。後之覽者，亦將有感于斯文。", translation: "故而將當時（蘭亭集會）的人和他們所作的詩歌記載下來，雖然時代不同，事情有異，但他們產生感懷的根本原因是相同的。後代的讀者，也將會對這篇文章（《蘭亭集序》）產生感懷。" }
+        ];
+
+        const QUIZ_QUESTIONS = [
+            // Category 1: 魏晉南北朝 (Wei-Jin Culture & History) - 17 Qs (Same as before)
+            { q: "魏晉時期盛行的哲學思潮是？", a: "玄學", options: ["法家", "儒家", "墨家", "玄學"], topic: "魏晉文化", explanation: "玄學是魏晉時期最主要的思想潮流，探討「有無」、「本末」、「體用」等問題，代表人物有何晏、王弼等。" },
+            { q: "魏晉時期的「清談」文化，主要討論的內容是？", a: "玄學與人生的哲理", options: ["政治軍事策略", "玄學與人生的哲理", "儒家經典註釋", "農業與水利技術"], topic: "魏晉文化", explanation: "清談是士人社交和學術交流的方式，內容多涉及玄學理論和對生命、宇宙的思考。" },
+            { q: "魏晉時期著名的「文心雕龍」的作者是誰？", a: "劉勰", options: ["曹植", "劉勰", "陸機", "謝靈運"], topic: "魏晉文化", explanation: "《文心雕龍》是南朝梁劉勰所著，是中國文學理論史上影響深遠的巨著。" },
+            { q: "「藥王」孫思邈是魏晉南北朝時期的哪一朝代人物？", a: "隋唐過渡期（南北朝末至初唐）", options: ["西晉", "東晉", "南朝宋", "隋唐過渡期（南北朝末至初唐）"], topic: "魏晉文化", explanation: "孫思邈主要活動於南北朝末期至隋唐初期，他的主要著作是《千金方》。" },
+            { q: "魏晉南北朝的服飾文化中，以寬袍大袖、飄逸灑脫為主要特色，體現了什麼？", a: "追求自由與自然", options: ["嚴格的等級制度", "追求自由與自然", "模仿胡族文化", "尚武精神"], topic: "魏晉文化", explanation: "魏晉士人厭惡世俗羈絆，服飾寬大隨性，以示超脫塵世、親近自然的精神。" },
+            { q: "佛教在中國大為盛行，並被統治階級接受，主要是在哪個歷史時期？", a: "魏晉南北朝", options: ["春秋戰國", "秦漢時期", "魏晉南北朝", "唐宋時期"], topic: "魏晉文化", explanation: "由於長期戰亂和玄學的盛行，佛教在魏晉南北朝時期迅速傳播，成為重要的精神信仰。" },
+            { q: "導致東漢滅亡後，中國進入長期分裂的主要原因是？", a: "地方豪強割據與軍閥混戰", options: ["匈奴大舉入侵", "地方豪強割據與軍閥混戰", "科舉制度的崩潰", "黃巾之亂結束"], topic: "魏晉文化", explanation: "魏晉南北朝始於東漢末年董卓、曹操等軍閥割據，最終演變為三國鼎立與後續的南北分裂。" },
+            { q: "魏晉時期，繪畫領域的代表人物，被譽為「畫聖」的是？", a: "顧愷之", options: ["吳道子 (唐)", "顧愷之", "王維 (唐)", "董源 (五代)"], topic: "魏晉文化", explanation: "顧愷之是東晉畫家，提出「傳神論」，其代表作有《洛神賦圖》。" },
+            { q: "魏晉時期的選官制度主要是？", a: "九品中正制", options: ["察舉制", "九品中正制", "科舉制", "軍功授爵制"], topic: "魏晉文化", explanation: "九品中正制是魏晉南北朝的主要選官制度，由中正官依門第和德行將人才分為九等，導致了世族政治的形成。" },
+            { q: "魏晉南北朝的分界點通常以哪個事件為界？", a: "西晉滅亡，衣冠南渡", options: ["曹丕代漢稱帝", "西晉滅亡，衣冠南渡", "北魏統一北方", "隋朝統一全國"], topic: "魏晉文化", explanation: "永嘉之亂導致西晉滅亡，北方士族南遷建立東晉，開啟了南北朝對峙的局面。" },
+            { q: "「竹林七賢」主要以哪種行為風格來表達他們對司馬氏專權的不滿和超脫世俗的態度？", a: "飲酒、服藥、放浪形骸", options: ["隱居山林、閉門讀書", "積極參與政治改革", "飲酒、服藥、放浪形骸", "嚴守禮法、克己復禮"], topic: "魏晉文化", explanation: "竹林七賢以放達不羈的行為，如酣飲、狂歌、裸衣等，來表達他們對當時政治黑暗和虛偽禮教的反抗。" },
+            { q: "南北朝時期，北方政權的主要民族構成是？", a: "鮮卑族", options: ["匈奴族", "羯族", "鮮卑族", "契丹族"], topic: "魏晉文化", explanation: "北朝主要由鮮卑族建立的政權（如北魏）統治，他們推行漢化政策，促進了民族融合。" },
+            { q: "魏晉玄學中的「三玄」指的是哪三部著作？", a: "《周易》、《老子》、《莊子》", options: ["《論語》、《孟子》、《大學》", "《道德經》、《南華經》、《易經》", "《周易》、《老子》、《莊子》", "《詩經》、《楚辭》、《漢賦》"], topic: "魏晉文化", explanation: "「三玄」即《周易》、《老子》、《莊子》，是玄學家探討哲理和清談的依據。" },
+            { q: "魏晉時期的「名士」文化，他們的主要生活方式是？", a: "清談、隱逸、縱酒", options: ["務農、經商、築城", "經商、參戰、遊學", "清談、隱逸、縱酒", "參加科舉、入朝為官"], topic: "魏晉文化", explanation: "名士們追求精神自由，熱衷於清談、過著半隱居的生活，並以酒來排解憂愁。" },
+            { q: "魏晉南北朝時期，數學家祖沖之的主要貢獻是？", a: "精確計算圓周率", options: ["創建地動儀", "精確計算圓周率", "編纂《九章算術》", "發明活字印刷術"], topic: "魏晉文化", explanation: "祖沖之精確地計算出圓周率π的值，介於3.1415926和3.1415927之間。" },
+            { q: "「南朝四百八十寺，多少樓台煙雨中」描寫的主要是哪個朝代的佛教盛況？", a: "南朝", options: ["西漢", "東漢", "南朝", "唐朝"], topic: "魏晉文化", explanation: "這是唐代詩人杜牧的詩句，描寫了南北朝時期南朝（尤指梁朝）佛教寺廟眾多，極度繁盛的景象。" },
+            { q: "魏晉時期，士人服藥以求「精神超脫」的行為稱為？", a: "服食五石散", options: ["煉丹服食", "服食五石散", "採氣導引", "飲用雄黃酒"], topic: "魏晉文化", explanation: "「五石散」是一種含有礦物成分的藥物，魏晉士人相信服食後可使身體輕盈、精神亢奮，以助清談和擺脫世俗。" },
+
+            // Category 2: 王羲之 (Wang Xizhi) - 17 Qs (Same as before)
+            { q: "王羲之是東晉時期哪裡人？", a: "琅琊（今山東臨沂）", options: ["廬江", "琅琊（今山東臨沂）", "吳縣", "會稽"], topic: "人物", explanation: "王羲之出身於著名的琅琊王氏家族，東晉南遷後世居建康（南京）。" },
+            { q: "王羲之最初學習書法的主要老師是誰？", a: "衛夫人", options: ["蔡邕", "衛夫人", "鐘繇", "歐陽詢"], topic: "人物", explanation: "王羲之早年師從衛夫人（衛鑠），後博採眾長，融合秦漢隸書、草書，自成一家。" },
+            { q: "王羲之的書法被評價為「龍跳天門，虎臥鳳閣」這是誰的評語？", a: "顏真卿", options: ["歐陽詢", "顏真卿", "虞世南", "蘇軾"], topic: "人物", explanation: "這是唐代書法家顏真卿對王羲之書法的極高讚譽，形容其筆勢雄奇而又險峻。" },
+            { q: "王羲之曾擔任過的最高官職是？", a: "右軍將軍", options: ["太尉", "右軍將軍", "尚書令", "大司馬"], topic: "人物", explanation: "王羲之擔任過右軍將軍、會稽內史，故後人常稱他為「王右軍」或「王會稽」。" },
+            { q: "王羲之被譽為「書聖」主要是因為他在哪種書體上達到了前無古人的高度？", a: "行書", options: ["隸書", "楷書", "行書", "篆書"], topic: "人物", explanation: "王羲之在繼承前人基礎上，將行書推向了完美境地，其《蘭亭集序》被譽為「天下第一行書」。" },
+            { q: "王羲之的兒子中，在書法上成就最高，被稱為「小王」的是誰？", a: "王獻之", options: ["王徽之", "王凝之", "王獻之", "王肅之"], topic: "人物", explanation: "王獻之與其父王羲之並稱為「二王」，在行草書上也有極高成就，尤其擅長草書。" },
+            { q: "被譽為「天下第一行書」的是王羲之的哪件作品？", a: "蘭亭集序", options: ["祭侄文稿", "蘭亭集序", "爭座位帖", "寒食帖"], topic: "蘭亭序", explanation: "《蘭亭集序》是王羲之的行書巔峰之作，被譽為「天下第一行書」，真跡已失傳。" },
+            { q: "歷史上，王羲之的真跡據傳最終流入誰的手中，並被作為陪葬品？", a: "唐太宗", options: ["漢武帝", "唐太宗", "宋徽宗", "乾隆皇帝"], topic: "人物", explanation: "唐太宗酷愛王羲之書法，傳說《蘭亭集序》真跡被他帶入昭陵（唐太宗陵墓）作為陪葬品。" },
+            { q: "王羲之晚年對於書法創作的態度是？", a: "追求自然天真，擺脫束縛", options: ["嚴格遵循師法", "追求自然天真，擺脫束縛", "專注於楷書的規範化", "致力於書寫佛經"], topic: "人物", explanation: "王羲之後期書法風格趨於簡約自然，擺脫早期師承的痕跡，進入爐火純青的境界，強調「天然自成」。" },
+            { q: "「東床快婿」這個典故是形容誰的？", a: "王羲之", options: ["王導", "王羲之", "謝安", "謝玄"], topic: "人物", explanation: "這個典故源於太傅郗鑒（郗太尉）為女兒選婿，發現王羲之坦腹臥於東床，毫無做作，認為他是最灑脫出眾的人。後王羲之成為郗鑒的女婿，故稱「東床快婿」。" }, 
+            { q: "王羲之的楷書代表作中，最著名的是哪一件？", a: "黃庭經", options: ["樂毅論", "喪亂帖", "奉桔帖", "黃庭經"], topic: "人物", explanation: "《黃庭經》與《樂毅論》、《東方朔畫像贊》等都是王羲之著名的楷書作品，被後世奉為小楷典範。" },
+            { q: "王羲之的書法藝術對當時的書風產生了什麼樣的影響？", a: "改變了漢魏以來古拙樸厚的風格", options: ["改變了漢魏以來古拙樸厚的風格", "使隸書重新成為主流", "讓篆書藝術重獲新生", "提倡金石學的興起"], topic: "人物", explanation: "王羲之開創了妍美流暢的新書風，徹底改變了漢魏以來以鐘繇為代表的古拙書風，奠定了後世行楷的基礎。" },
+            { q: "王羲之在會稽時，曾留下一個與鵝有關的著名典故，這個典故的核心是什麼？", a: "以鵝換道經", options: ["觀鵝悟筆法", "鵝池練字", "以鵝換道經", "畫鵝傳神"], topic: "人物", explanation: "王羲之愛鵝，曾以親筆書寫《道德經》等道家經典作為交換，換取道士飼養的鵝。" },
+            { q: "王羲之與其子王獻之並稱，被稱為？", a: "二王", options: ["大王小王", "二王", "王氏雙璧", "羲獻"], topic: "人物", explanation: "王羲之（大王）與王獻之（小王）是中國書法史上父子檔的典範，並稱「二王」。" },
+            { q: "王羲之的行草書中，哪一件作品與《蘭亭集序》一樣被列為唐人臨摹的精品？", a: "喪亂帖", options: ["洛神賦", "喪亂帖", "祭姪文稿", "寒食帖"], topic: "人物", explanation: "《喪亂帖》是王羲之的尺牘，筆法精絕，被認為是其真跡的精摹本，與《蘭亭集序》同被唐人寶愛。" },
+            { q: "王羲之隱退之後，主要的生活地點是在哪裡？", a: "剡縣（今浙江嵊州）", options: ["洛陽", "金陵（南京）", "臨沂", "剡縣（今浙江嵊州）"], topic: "人物", explanation: "王羲之辭去官職後，曾歸隱於會稽剡縣金庭，專心於山水和書法。" },
+            { q: "王羲之的草書被稱為「今草」，這是相對於誰的「章草」而言？", a: "漢代", options: ["秦代", "漢代", "唐代", "宋代"], topic: "人物", explanation: "章草盛行於漢代，而王羲之的草書是在章草基礎上，線條更流暢、字字之間連貫更緊密，被稱為「今草」。" },
+
+            // Category 3: 蘭亭集序 (Lanting Preface) - 16 Qs (Same as before)
+            { q: "《蘭亭集序》的寫作地點「會稽山陰之蘭亭」，位於今天的哪個省份？", a: "浙江", options: ["江蘇", "浙江", "湖北", "山東"], topic: "蘭亭序", explanation: "會稽山陰即今浙江紹興一帶，蘭亭是著名的歷史文化遺址。" },
+            { q: "《蘭亭集序》的主旨是為這次雅集作序，並抒發了作者對什麼的深刻體悟？", a: "人生短暫與生死無常", options: ["政治抱負與國家興衰", "隱居生活與田園之樂", "人生短暫與生死無常", "佛教哲理與輪迴"], topic: "蘭亭序", explanation: "文章核心是慨嘆生命之短暫，由宴飲之樂轉向對「死生亦大矣」的哲學思考。" },
+            { q: "文中「修禊事也」的「禊」指的是什麼？", a: "古代臨水沐浴以除不祥的習俗", options: ["祭祀土地神的儀式", "古代臨水沐浴以除不祥的習俗", "慶祝豐收的舞蹈", "文人飲酒吟詩的雅集"], topic: "蘭亭序", explanation: "修禊是古代在陰曆三月上旬（多為三日）於水邊舉行，以祛除不祥的習俗。" },
+            { q: "「引以為流觴曲水，列坐其次」中，「流觴」這種活動的目的是什麼？", a: "以詩作來決定誰飲酒或罰酒", options: ["為了展示書法技藝", "以詩作來決定誰飲酒或罰酒", "作為祭祀的儀式", "增進政治交流"], topic: "蘭亭序", explanation: "酒杯在水面上漂流，停在誰面前，誰就要賦詩，賦不出詩者則罰酒，是魏晉時期文人雅集常見的活動。" },
+            { q: "文中「一觴一詠，亦足以暢敘幽情」體現了這次雅集的主要特點是？", a: "閒雅清淡", options: ["聲色俱全，熱鬧非凡", "閒雅清淡", "嚴肅莊重", "競爭激烈"], topic: "蘭亭序", explanation: "雖然沒有管絃樂器的熱鬧，但一杯酒一首詩，足以暢敘內心的情懷，顯得清雅且富含哲理。" },
+            { q: "「俯仰一世」在文中的含義是什麼？", a: "轉眼之間便度過一生", options: ["敬仰天地之大", "轉眼之間便度過一生", "政治上的沉浮不定", "人與人之間的交往"], topic: "蘭亭序", explanation: "俯仰，指低頭抬頭，形容時間過得很快，比喻人的一生短暫。" },
+            { q: "文中提到「後之視今，亦猶今之視昔」，這句話表達了作者什麼樣的觀點？", a: "對人生短暫和歷史變遷的永恆感慨", options: ["歷史循環，未來可以預測", "對人生短暫和歷史變遷的永恆感慨", "鼓勵後人積極入世"], topic: "蘭亭序", explanation: "這句話體現了作者超越時空的哲學思考，即古今的人面對生死和短暫人生，其感懷是相同的。" },
+            { q: "「及其所之既倦，情隨事遷，感慨係之矣」這句話描寫了文人哪種心理轉變？", a: "從滿足到厭倦與悲傷", options: ["從悲傷到喜悅與振奮", "從滿足到厭倦與悲傷", "從隱逸到入世", "從入世到隱退"], topic: "蘭亭序", explanation: "當人們對所寄託的事物感到厭倦時，情感就會隨著事物的變化而改變，產生感慨和憂傷。" },
+            { q: "文章結尾提到「後之覽者，亦將有感于斯文」，這句話的語氣是？", a: "預言與期許", options: ["哀嘆與絕望", "預言與期許", "憤怒與不滿", "謙虛與自責"], topic: "蘭亭序", explanation: "王羲之預料到後代讀者在讀到這篇文章時，也會因為同樣的生命無常感而產生共鳴。" },
+            { q: "《蘭亭集序》的文學體裁屬於？", a: "序文", options: ["賦", "記", "序文", "論"], topic: "蘭亭序", explanation: "序文是為詩集、文章集編寫的引言，此文是為蘭亭雅集的詩歌集所作的序。" },
+            { q: "「固知一死生為虛誕，齊彭殤為妄作」中，「齊彭殤」指的是什麼？", a: "認為長壽（彭）與夭折（殤）是沒有差別的", options: ["認為長壽（彭）與夭折（殤）是沒有差別的", "追求長生不老", "強調生命的珍貴", "批判道家思想"], topic: "蘭亭序", explanation: "「齊彭殤」是莊子等人的觀點，認為長壽如彭祖、短命如夭殤，在本質上是等同的，王羲之認為這是「妄作」（荒謬）。" },
+            { q: "文中哪句話最能體現魏晉士人追求精神享受，擺脫世俗羈絆的寫意生活？", a: "所以遊目騁懷，足以極視聽之娛", options: ["雖無絲竹管絃之盛", "後之視今，亦猶今之視昔", "所以遊目騁懷，足以極視聽之娛", "況脩短隨化，終期于盡"], topic: "蘭亭序", explanation: "「遊目騁懷」指放眼縱觀，舒展情懷；「極視聽之娛」指盡情享受視覺和聽覺帶來的快樂，是文人自由精神的體現。" },
+            { q: "《蘭亭集序》的字數大約是多少？", a: "324字", options: ["180字", "324字", "500字", "1000字"], topic: "蘭亭序", explanation: "《蘭亭集序》全文實為324個漢字。" },
+            { q: "《蘭亭集序》中，與「茂林修竹」並列，描寫蘭亭環境優美的句子是？", a: "崇山峻嶺", options: ["崇山峻嶺", "綠樹成蔭", "清風徐來", "煙雨濛濛"], topic: "蘭亭序", explanation: "原文為：「此地有崇山峻嶺，茂林修竹；又有清流激湍...」" },
+            { q: "《蘭亭集序》寫作時的年號是？", a: "永和九年", options: ["建武元年", "永和九年", "興寧三年", "元嘉二十年"], topic: "蘭亭序", explanation: "文章開篇即寫：「永和九年，歲在癸丑，暮春之初...」" }
+        ];
+
+        // --- 遊戲狀態 (省略，與上次相同) ---
+        let score = 0;
+        let streak = 0;
+        let isGameRunning = false;
+        let activeMode = null; 
+        let timerInterval = null;
+        let timeLeft = 100;
+        const TIME_DECAY_RATE = 0.25; 
+        const TIME_CORRECT_BONUS = 20;
+        const SCORE_PER_CORRECT = 100;
+        
+        let GUESSABLE_INDICES = [];
+        let UNIQUE_GUESSABLE_CHARS = [];
+        let QUIZ_INDEX_POOL = []; 
+        let currentQuizQuestion = null;
+        let currentFillIndex = -1; 
+
+        // --- DOM 元素 (省略，與上次相同) ---
+        const scoreEl = document.getElementById('score');
+        const streakEl = document.getElementById('streak');
+        const streamTimerEl = document.getElementById('stream-timer');
+        const phraseDisplayEl = document.getElementById('phrase-display');
+        const optionsContainerEl = document.getElementById('options-container');
+        const messageBoxEl = document.getElementById('message-box');
+        const messageTitleEl = document.getElementById('message-title');
+        const messageContentEl = document.getElementById('message-content');
+        const progressCountEl = document.getElementById('progress-count');
+        const modeDisplayEl = document.getElementById('mode-display');
+        const modalButtonsEl = document.getElementById('modal-buttons');
+        const modalExplanationEl = document.getElementById('modal-explanation'); 
+
+        // --- 核心函數：遊戲初始化與啟動 (省略大部分，與上次相同) ---
+        
+        function initializeGuessableData() {
+            GUESSABLE_INDICES = [];
+            const uniqueChars = new Set();
+            for (let i = 0; i < ALL_CHARS.length; i++) {
+                const char = ALL_CHARS[i];
+                if (!NON_GUESSABLE_CHARS.includes(char)) {
+                    GUESSABLE_INDICES.push(i);
+                    uniqueChars.add(char);
+                }
+            }
+            UNIQUE_GUESSABLE_CHARS = Array.from(uniqueChars);
+        }
+
+        function initializeQuizData() {
+             QUIZ_INDEX_POOL = QUIZ_QUESTIONS.map((_, index) => index);
+             QUIZ_INDEX_POOL.sort(() => Math.random() - 0.5);
+        }
+
+        function initGame() {
+            score = 0;
+            streak = 0;
+            timeLeft = 100;
+            activeMode = null;
+            updateUI();
+        }
+
+        function startGame(mode) {
+            if (isGameRunning) return;
+            isGameRunning = true;
+            activeMode = mode;
+            messageBoxEl.classList.add('hidden');
+            initGame();
+            modeDisplayEl.textContent = mode === 'fill' ? '雅集填字' : '文心測驗 (50題)';
+            
+            if (mode === 'fill') {
+                initializeGuessableData();
+                nextFillPhraseLogic();
+            } else if (mode === 'quiz') {
+                initializeQuizData();
+                nextQuizQuestion();
+            }
+            startTimer();
+        }
+
+        function gameOver() {
+            isGameRunning = false;
+            clearInterval(timerInterval);
+            let message = '';
+            let progress = '0/0';
+
+            if (activeMode === 'fill') {
+                const totalGuessable = ALL_CHARS.filter(char => !NON_GUESSABLE_CHARS.includes(char)).length;
+                const completed = totalGuessable - GUESSABLE_INDICES.length;
+                progress = `${completed}/${totalGuessable}`;
+                message = `您完成了 ${progress} 個字。最終積墨: ${score} 墨點。生命之感，豈不痛哉！`;
+            } else {
+                const totalQuiz = QUIZ_QUESTIONS.length;
+                const completed = totalQuiz - QUIZ_INDEX_POOL.length;
+                progress = `${completed}/${totalQuiz}`;
+                message = `您完成了 ${completed} 題測驗，總計 ${totalQuiz} 題。最終積墨: ${score} 墨點。心神頓失，文思不繼！`;
+            }
+
+            showMessage('曲終人散，墨跡未完', message, showModeSelection);
+        }
+
+        function gameComplete() {
+            isGameRunning = false;
+            clearInterval(timerInterval);
+            let message = '';
+
+            if (activeMode === 'fill') {
+                const totalGuessable = ALL_CHARS.filter(char => !NON_GUESSABLE_CHARS.includes(char)).length;
+                message = `恭喜！您成功完成了《蘭亭集序》的全文默寫！總共 ${totalGuessable} 字，最終積墨: ${score} 墨點。`;
+            } else {
+                const totalQuiz = QUIZ_QUESTIONS.length;
+                message = `恭喜！您成功完成了所有 ${totalQuiz} 題文心測驗！最終積墨: ${score} 墨點。`;
+            }
+
+            showMessage('全文盡覽，功德圓滿', message, showModeSelection);
+        }
+
+        // --- UI/模式切換函數 (省略，與上次相同) ---
+
+        function showModeSelection() {
+            messageTitleEl.textContent = '蘭亭序開卷';
+            messageContentEl.textContent = '高山仰止，流觴曲水。請選擇您想挑戰的模式：';
+            
+            modalExplanationEl.classList.add('hidden');
+            modalExplanationEl.classList.remove('fill-explanation-box'); 
+
+            modalButtonsEl.innerHTML = `
+                <button id="fill-mode-btn" class="modal-mode-button start-button-style font-bold py-3 px-6 rounded-lg transition duration-300 shadow-xl">
+                    雅集填字 (挑戰默寫全篇)
+                </button>
+                <button id="quiz-mode-btn" class="modal-mode-button start-button-style font-bold py-3 px-6 rounded-lg transition duration-300 shadow-xl">
+                    文心測驗 (50題理解挑戰)
+                </button>
+            `;
+            messageBoxEl.classList.remove('hidden');
+
+            document.getElementById('fill-mode-btn').onclick = () => startGame('fill');
+            document.getElementById('quiz-mode-btn').onclick = () => startGame('quiz');
+        }
+
+        function showMessage(title, content, action, explanation = null, isFillExplanation = false) {
+            messageTitleEl.textContent = title;
+            messageContentEl.textContent = content;
+            
+            modalExplanationEl.classList.remove('fill-explanation-box'); 
+            modalExplanationEl.classList.add('hidden'); 
+
+            if (explanation) {
+                modalExplanationEl.innerHTML = `<h3 class="font-bold mb-2 text-lg ${isFillExplanation ? 'text-amber-700' : 'text-green-700'}">${isFillExplanation ? '【上下文與語意翻譯】' : '【答案解析】'}</h3>${explanation}`;
+                
+                if (isFillExplanation) {
+                     modalExplanationEl.classList.add('fill-explanation-box');
+                }
+                
+                modalExplanationEl.classList.remove('hidden');
+            }
+
+            modalButtonsEl.innerHTML = `
+                 <button id="action-button" class="start-button-style font-bold py-3 px-6 rounded-lg transition duration-300 shadow-xl">
+                    ${activeMode === 'fill' ? '繼續填字' : (activeMode === 'quiz' ? '繼續測驗' : '重啟雅集')}
+                </button>
+            `;
+            const actionButton = document.getElementById('action-button');
+            actionButton.onclick = action; 
+            
+            messageBoxEl.classList.remove('hidden');
+        }
+
+        // --- 模式一：雅集填字 (Word Fill) ---
+        
+        /**
+         * 查找字符索引所屬的完整段落
+         * @param {number} index - 正確字元的索引
+         * @returns {{original: string, translation: string}|null} 包含原文和翻譯的段落對象
+         */
+        function findSegment(index) {
+            let currentPosition = 0;
+            for (const segment of LAN_TING_SEGMENTS) {
+                const segmentLength = segment.original.length;
+                
+                // 檢查索引是否落在當前段落的範圍內
+                if (index >= currentPosition && index < currentPosition + segmentLength) {
+                    return segment;
+                }
+                currentPosition += segmentLength;
+            }
+            return null;
+        }
+
+        /**
+         * 根據正確填寫的字元索引，提取上下文並提供語意翻譯。
+         * @param {number} index - 正確字元的索引
+         * @returns {string} 包含上下文和語意翻譯的解釋文本
+         */
+        function generateFillExplanation(index) {
+            const char = ALL_CHARS[index];
+            const segment = findSegment(index);
+
+            // 1. 提取上下文，並標記填寫的字
+            const start = Math.max(0, index - CONTEXT_WINDOW_SIZE);
+            const phraseEnd = Math.min(ALL_CHARS.length - 1, index + CONTEXT_WINDOW_SIZE);
+            const surroundingContext = ALL_CHARS.slice(start, phraseEnd + 1).join('').trim();
+            
+            // 使用正則表達式，替換第一個匹配的字為標記樣式
+            const markedContext = surroundingContext.replace(new RegExp(`(${char})`), `<span class="text-xl font-extrabold text-amber-700">$1</span>`);
+            
+            let interpretation = `<p class="mb-3 font-semibold text-lg">【上下文】: <span class="text-gray-800">${markedContext}</span></p>`;
+
+            // 2. 獲取單字釋義 (精簡並修正語意)
+            let charMeaning = '';
+            switch (char) {
+                case '永': 
+                case '和': charMeaning = "東晉穆帝的**年號**，此處指「永和」九年。"; break;
+                case '九': charMeaning = "數詞，指**九**。"; break;
+                case '年': charMeaning = "指**紀年、年歲**。"; break;
+                case '歲': charMeaning = "在「歲在癸丑」中，指**年歲、年分**。"; break;
+                case '在': charMeaning = "介詞，作**位於、在於**。"; break;
+                case '癸': 
+                case '丑': charMeaning = "專指**天干地支紀年**，此處指永和九年（公元353年）。"; break;
+                case '暮': charMeaning = "在「暮春之初」中，指季節的**末尾、晚期**。"; break;
+                case '春': charMeaning = "季節名，指**春天**。"; break;
+                case '初': charMeaning = "意為**開始、初期**。"; break;
+                case '會': charMeaning = "作動詞，意為**聚會、集合**。"; break;
+                case '于': charMeaning = "**介詞**，常作**「在」、「從」、「對於」**解。"; break;
+                case '稽': charMeaning = "「會稽」是地名（今紹興），在此為**地名組成部分**。"; break;
+                case '山': charMeaning = "意為**山脈**，此處為地名的一部分。"; break;
+                case '陰': charMeaning = "意為**山的北面或水的南面**，此處為地名的一部分。"; break;
+                case '蘭': charMeaning = "意為**蘭花**，此處指**蘭亭**。"; break;
+                case '亭': charMeaning = "意為**亭子**，此處指**蘭亭**。"; break;
+                case '修': charMeaning = "作動詞，意為**舉行、整治**。"; break;
+                case '禊': charMeaning = "指古代一種**臨水沐浴以除不祥的習俗**。"; break;
+                case '事': charMeaning = "意為**事情、活動**。"; break;
+                case '也': charMeaning = "助詞，常用於句末，表示**判斷、肯定或感嘆**。"; break;
+                case '群': charMeaning = "意為**眾多、許多**。"; break;
+                case '賢': charMeaning = "意為**賢能的人、才德出眾的人**。"; break;
+                case '畢': charMeaning = "作副詞，意為**全部、都**。"; break;
+                case '至': charMeaning = "作動詞，意為**到達、來到**。"; break;
+                case '少': charMeaning = "指**年輕人**。"; break;
+                case '長': charMeaning = "指**年長者**。"; break;
+                case '咸': charMeaning = "通「皆」，意為**全部、都**。"; break;
+                case '集': charMeaning = "作動詞，意為**聚集、集合**。"; break;
+                case '此': charMeaning = "指示代詞，意為**這個、這裡**。"; break;
+                case '地': charMeaning = "意為**地方、處所**。"; break;
+                case '有': charMeaning = "作動詞，意為**存在、具備**。"; break;
+                case '崇': charMeaning = "意為**高大、高聳**。"; break;
+                case '峻': charMeaning = "意為**高峻、陡峭**。"; break;
+                case '嶺': charMeaning = "意為**山嶺、山峰**。"; break;
+                case '茂': charMeaning = "意為**茂盛、繁密**。"; break;
+                case '林': charMeaning = "意為**樹林**。"; break;
+                case '竹': charMeaning = "意為**竹子**。"; break;
+                case '又': charMeaning = "意為**再、此外**。"; break;
+                case '清': charMeaning = "意為**清澈、純淨**。"; break;
+                case '流': charMeaning = "意為**水流、溪流**。"; break;
+                case '激': charMeaning = "意為**水勢急促**。"; break;
+                case '湍': charMeaning = "指**水流湍急**。"; break;
+                case '映': charMeaning = "作動詞，意為**映照、環繞**。"; break;
+                case '帶': charMeaning = "作動詞，意為**像帶子一樣環繞、圍繞**。"; break;
+                case '左': 
+                case '右': charMeaning = "指**左右兩側**。"; break;
+                case '引': charMeaning = "作動詞，意為**引導、牽引**。"; break;
+                case '以': charMeaning = "**介詞**，表示**用、憑藉**或**因為**。"; break;
+                case '為': charMeaning = "作動詞，意為**成為、作為**。"; break;
+                case '觴': charMeaning = "指**酒杯**。"; break;
+                case '曲': charMeaning = "意為**彎曲的**。"; break;
+                case '列': charMeaning = "作動詞，意為**排列、依次就位**。"; break;
+                case '次': charMeaning = "意為**旁邊、邊緣**。"; break;
+                case '雖': charMeaning = "連詞，意為**雖然、即使**。"; break;
+                case '無': charMeaning = "作動詞，意為**沒有**。"; break;
+                case '絲': 
+                case '竹': 
+                case '管': 
+                case '絃': charMeaning = "泛指**音樂、樂器**。"; break;
+                case '盛': charMeaning = "意為**盛大、隆重**。"; break;
+                case '一': charMeaning = "數詞，意為**一個、一次**。"; break;
+                case '詠': charMeaning = "作動詞，意為**吟詩、作詩**。"; break;
+                case '亦': charMeaning = "**副詞**，表示**也、又**。"; break;
+                case '足': charMeaning = "作動詞，意為**足夠、值得**。"; break;
+                case '暢': charMeaning = "作動詞/副詞，意為**盡情地、舒暢地**。"; break;
+                case '敘': charMeaning = "作動詞，意為**抒發、陳述**。"; break;
+                case '幽': charMeaning = "意為**深沉的、隱微的**。"; break;
+                case '情': charMeaning = "意為**情感、情懷**。"; break;
+                case '是': charMeaning = "指示代詞，意為**這、這個**。"; break;
+                case '日': charMeaning = "意為**日子**。"; break;
+                case '天': charMeaning = "意為**天空、天氣**。"; break;
+                case '朗': charMeaning = "意為**晴朗**。"; break;
+                case '氣': charMeaning = "意為**空氣、氣氛**。"; break;
+                case '惠': charMeaning = "意為**柔和、溫和**。"; break;
+                case '風': charMeaning = "意為**風**。"; break;
+                case '和': charMeaning = "意為**溫和、柔和**。"; break;
+                case '觀': charMeaning = "作動詞，意為**看、觀察**。"; break;
+                case '宇': 
+                case '宙': charMeaning = "合稱**宇宙**，指**時間與空間的總和**。"; break;
+                case '大': charMeaning = "意為**廣大、宏大**。"; break;
+                case '俯': charMeaning = "作動詞，意為**低頭向下看、俯視**。"; break;
+                case '察': charMeaning = "作動詞，意為**觀察、審視**。"; break;
+                case '品': 
+                case '類': charMeaning = "合稱**品類**，指**萬物種類**。"; break;
+                case '所': charMeaning = "與動詞結合，形成**所字結構**，表示**「...的事物/人/處所」**。"; break;
+                case '遊': charMeaning = "作動詞，意為**遊覽、縱觀**。"; break;
+                case '目': charMeaning = "意為**眼睛、視線**。"; break;
+                case '騁': charMeaning = "作動詞，意為**放縱、舒展**。"; break;
+                case '懷': charMeaning = "意為**胸懷、心胸**。"; break;
+                case '極': charMeaning = "作動詞，意為**達到極點、盡情享受**。"; break;
+                case '視': 
+                case '聽': charMeaning = "分指**視覺**和**聽覺**。"; break;
+                case '娛': charMeaning = "意為**樂趣、快樂**。"; break;
+                case '信': charMeaning = "作副詞，意為**實在、的確**。"; break;
+                case '可': charMeaning = "意為**值得、能夠**。"; break;
+                case '樂': charMeaning = "意為**快樂、歡樂**。"; break;
+                case '夫': charMeaning = "**發語詞**，用於開啟議論，無實質意義。"; break;
+                case '人': charMeaning = "意為**人**。"; break;
+                case '相': charMeaning = "作副詞，意為**互相、彼此**。"; break;
+                case '與': charMeaning = "作動詞，意為**交往、相處**。"; break;
+                case '世': charMeaning = "意為**一生、一輩子**。"; break;
+                case '或': charMeaning = "意為**有的人、有時**。"; break;
+                case '取': charMeaning = "作動詞，意為**抒發**（胸懷）。"; break;
+                case '諸': charMeaning = "介詞，作**之於**的合音字，在此意為**從...中**。"; break;
+                case '抱': charMeaning = "意為**胸懷、抱負**。"; break;
+                case '悟': charMeaning = "通「晤」，作動詞，意為**相見、面對面**。"; break;
+                case '言': charMeaning = "作動詞，意為**交談、談論**。"; break;
+                case '室': 
+                case '內': charMeaning = "合稱**室內**，指**屋子裡**。"; break;
+                case '因': charMeaning = "意為**藉由、通過**。"; break;
+                case '寄': charMeaning = "作動詞，意為**寄託、依附**。"; break;
+                case '托': charMeaning = "作動詞，意為**寄託**。"; break;
+                case '浪': charMeaning = "在「放浪形骸」中，指**放縱、不羈**。"; break;
+                case '形': 
+                case '骸': charMeaning = "合稱**形骸**，指**身體、形體**。"; break;
+                case '外': charMeaning = "意為**外面、外部**。"; break;
+                case '趣': charMeaning = "意為**志向、傾向**。"; break;
+                case '舍': charMeaning = "作動詞，意為**捨棄**，指**取捨**。"; break;
+                case '萬': charMeaning = "數詞，意為**數量極多、千千萬萬**。"; break;
+                case '殊': charMeaning = "意為**不同、差異**。"; break;
+                case '靜': charMeaning = "意為**心境安靜**。"; break;
+                case '躁': charMeaning = "意為**心緒浮動、不寧**。"; break;
+                case '不': charMeaning = "意為**不、沒有**。"; break;
+                case '同': charMeaning = "意為**相同、一樣**。"; break;
+                case '當': charMeaning = "介詞，意為**在...時候**。"; break;
+                case '其': charMeaning = "代詞，意為**他們的、指代前面的人**。"; break;
+                case '欣': charMeaning = "作動詞，意為**歡喜、快樂**。"; break;
+                case '於': charMeaning = "**介詞**，通「于」，表示**在、從、對於**。"; break;
+                case '遇': charMeaning = "作動詞，意為**遭遇、遇到**。"; break;
+                case '暫': charMeaning = "作副詞，意為**短暫地、一時地**。"; break;
+                case '得': charMeaning = "作動詞，意為**獲得、取得**。"; break;
+                case '己': charMeaning = "意為**自己**。"; break;
+                case '快': charMeaning = "意為**快樂、歡愉**。"; break;
+                case '然': charMeaning = "助詞，表示**...的樣子**。"; break;
+                case '自': charMeaning = "意為**自己、自然地**。"; break;
+                case '知': charMeaning = "作動詞，意為**知道**。"; break;
+                case '老': charMeaning = "意為**年老、老年**。"; break;
+                case '將': charMeaning = "副詞，意為**將要、就要**。"; break;
+                case '之': charMeaning = "多義：可作**「的」**（助詞）、**「它/他們」**（代詞）、**「往/到」**（動詞）。"; break;
+                case '及': charMeaning = "連詞，意為**等到**。"; break;
+                case '既': charMeaning = "副詞，意為**已經**。"; break;
+                case '隨': charMeaning = "作動詞，意為**跟隨、伴隨**。"; break;
+                case '遷': charMeaning = "作動詞，意為**變化、轉移**。"; break;
+                case '感': 
+                case '慨': charMeaning = "合稱**感慨**，指**內心的感傷與感嘆**。"; break;
+                case '係': charMeaning = "作動詞，意為**隨之而來、繫著**。"; break;
+                case '矣': charMeaning = "助詞，表示**肯定的語氣或已然**。"; break;
+                case '向': charMeaning = "意為**從前、先前**。"; break;
+                case '間': charMeaning = "意為**中間、期間**。"; break;
+                case '已': charMeaning = "副詞，意為**已經**。"; break;
+                case '陳': charMeaning = "意為**舊的、過去的**。"; break;
+                case '跡': charMeaning = "意為**痕跡、舊事**。"; break;
+                case '猶': charMeaning = "副詞，意為**仍然、還是**。"; break;
+                case '能': charMeaning = "作動詞，意為**能夠**。"; break;
+                case '興': charMeaning = "作動詞，意為**引發、引起**。"; break;
+                case '懷': charMeaning = "作動詞/名詞，意為**感懷、思念**。"; break;
+                case '況': charMeaning = "意為**何況、更何況**。"; break;
+                case '脩': charMeaning = "通「修」，指**長**（壽命）。"; break;
+                case '短': charMeaning = "意為**短暫、短促**（指壽命）。"; break;
+                case '化': charMeaning = "意為**變化、自然規律**。"; break;
+                case '終': charMeaning = "意為**最終、最後**。"; break;
+                case '期': charMeaning = "作動詞，意為**最終達到**。"; break;
+                case '盡': charMeaning = "作動詞，意為**完結、終結**。"; break;
+                case '古': charMeaning = "意為**古代、往昔**。"; break;
+                case '云': charMeaning = "作動詞，意為**說、道**。"; break;
+                case '死': 
+                case '生': charMeaning = "合稱**死生**，指**死亡與生存**。"; break;
+                case '大': charMeaning = "意為**重要、嚴重**。"; break;
+                case '豈': charMeaning = "作副詞，表示**反問**，意為**難道**。"; break;
+                case '痛': charMeaning = "作動詞，意為**悲痛、哀傷**。"; break;
+                case '哉': charMeaning = "助詞，表示**感嘆**。"; break;
+                case '每': charMeaning = "意為**每次、每當**。"; break;
+                case '覽': charMeaning = "作動詞，意為**看、閱讀**。"; break;
+                case '昔': charMeaning = "意為**往昔、從前**。"; break;
+                case '由': charMeaning = "意為**原因、緣故**。"; break;
+                case '若': charMeaning = "意為**好像、如同**。"; break;
+                case '合': charMeaning = "意為**吻合、相同**。"; break;
+                case '契': charMeaning = "意為**符契、契合**。"; break;
+                case '未': 
+                case '嘗': charMeaning = "合稱**未嘗**，意為**不曾、沒有**。"; break;
+                case '臨': charMeaning = "作動詞，意為**面對著、靠近**。"; break;
+                case '文': charMeaning = "意為**文章、著作**。"; break;
+                case '嗟': charMeaning = "作動詞，意為**嘆息、感嘆**。"; break;
+                case '悼': charMeaning = "作動詞，意為**悲傷、哀傷**。"; break;
+                case '喻': charMeaning = "作動詞，意為**明白、理解、開導**。"; break;
+                case '固': charMeaning = "作副詞，意為**本來、當然**。"; break;
+                case '誕': charMeaning = "在「虛誕」中，意為**荒誕、不實**。"; break;
+                case '齊': charMeaning = "作動詞，意為**等同、看作一樣**。"; break;
+                case '彭': charMeaning = "專指**彭祖**，傳說中**極為長壽的人**。"; break;
+                case '殤': charMeaning = "意為**夭折、短命**。"; break;
+                case '妄': charMeaning = "在「妄作」中，指**荒謬不實**的說法。"; break;
+                case '後': charMeaning = "意為**後代的人**。"; break;
+                case '今': charMeaning = "意為**現在、當代**。"; break;
+                case '視': charMeaning = "作動詞，意為**看、看待**。"; break;
+                case '悲': charMeaning = "感嘆詞，表示**哀傷**。"; break;
+                case '故': charMeaning = "連詞，意為**所以、因此**。"; break;
+                case '列': charMeaning = "作動詞，意為**列舉、記載**。"; break;
+                case '時': charMeaning = "意為**當時、現在**。"; break;
+                case '錄': charMeaning = "作動詞，意為**記錄、記載**。"; break;
+                case '異': charMeaning = "意為**不同、差異**。"; break;
+                case '致': charMeaning = "意為**旨趣、根本原因**。"; break;
+                case '斯': charMeaning = "指示代詞，意為**這個、這**。"; break;
+                case '者': charMeaning = "助詞，接在名詞後，指**...的人**。"; break;
+                case '將': charMeaning = "副詞，意為**將會、會**。"; break;
+                case '感': charMeaning = "作動詞，意為**感懷、感動**。"; break;
+                // 處理可能漏掉的字
+                default: charMeaning = "此字是句子的核心組成部分，其精確含義需結合上下文判斷。"; break; 
+            }
+
+            // 3. 輸出單字解釋，標題改為動態顯示的字元
+            interpretation += `<p class="mb-3"><b>「${char}」字義：</b>${charMeaning}</p>`;
+
+            // 4. 獲取完整的句子翻譯 (使用查找結果)
+            if (segment) {
+                interpretation += `<p class="mb-3 font-semibold text-lg text-green-700">【整句翻譯】</p>`;
+                interpretation += `<p class="text-gray-800">${segment.translation}</p>`;
+            } else {
+                 interpretation += `<p class="text-red-600">抱歉，無法找到該字所屬的完整句子翻譯，請檢查原文結構。</p>`;
+            }
+
+            return interpretation;
+        }
+
+
+        function nextFillPhraseLogic() {
+            if (GUESSABLE_INDICES.length === 0) {
+                gameComplete();
+                return;
+            }
+
+            const randomIndex = Math.floor(Math.random() * GUESSABLE_INDICES.length);
+            currentFillIndex = GUESSABLE_INDICES[randomIndex]; 
+            const correctChar = ALL_CHARS[currentFillIndex];
+
+            const start = Math.max(0, currentFillIndex - CONTEXT_WINDOW_SIZE);
+            const end = Math.min(ALL_CHARS.length - 1, currentFillIndex + CONTEXT_WINDOW_SIZE);
+
+            let htmlContent = '';
+            
+            for (let i = start; i <= end; i++) {
+                const char = ALL_CHARS[i];
+                if (i === currentFillIndex) {
+                    htmlContent += `<span id="current-blank" class="blank-char text-red-600">？</span>`;
+                } else {
+                    htmlContent += `<span>${char}</span>`;
+                }
+            }
+            phraseDisplayEl.innerHTML = htmlContent;
+            phraseDisplayEl.style.textAlign = 'center'; 
+            optionsContainerEl.classList.remove('grid-cols-1');
+            optionsContainerEl.classList.add('grid-cols-2');
+
+            renderFillOptions(correctChar);
+        }
+
+        function generateFillOptions(correctChar) {
+            const options = new Set();
+            options.add(correctChar); 
+
+            while (options.size < 4) {
+                const randomIndex = Math.floor(Math.random() * UNIQUE_GUESSABLE_CHARS.length);
+                const distractor = UNIQUE_GUESSABLE_CHARS[randomIndex];
+                
+                if (distractor !== correctChar) {
+                    options.add(distractor);
+                }
+            }
+            return Array.from(options).sort(() => Math.random() - 0.5); 
+        }
+        
+        function renderFillOptions(correctChar) {
+            optionsContainerEl.innerHTML = ''; 
+            const options = generateFillOptions(correctChar);
+
+            options.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.className = 'option-button font-bold py-4 px-4 rounded-xl transition duration-200 text-2xl active:scale-95';
+                button.onclick = () => checkFillAnswerLogic(option);
+                optionsContainerEl.appendChild(button);
+            });
+        }
+
+        function checkFillAnswerLogic(selectedChar) {
+            if (!isGameRunning) return;
+            optionsContainerEl.querySelectorAll('button').forEach(btn => btn.disabled = true);
+            
+            const correctChar = ALL_CHARS[currentFillIndex];
+            const blankEl = document.getElementById('current-blank');
+
+            if (selectedChar === correctChar) {
+                streak++;
+                score += SCORE_PER_CORRECT * streak;
+                timeLeft = Math.min(100, timeLeft + TIME_CORRECT_BONUS + Math.min(streak, 10));
+                
+                if (blankEl) {
+                     blankEl.innerHTML = correctChar;
+                     blankEl.className = 'text-green-600 font-bold transition-all duration-300';
+                     const guessableIndexInPool = GUESSABLE_INDICES.indexOf(currentFillIndex);
+                     if (guessableIndexInPool > -1) {
+                         GUESSABLE_INDICES.splice(guessableIndexInPool, 1);
+                     }
+                }
+                
+                const explanation = generateFillExplanation(currentFillIndex);
+                
+                showMessage('墨跡清雅，填字正確', `恭喜填對了「${correctChar}」！`, () => {
+                    messageBoxEl.classList.add('hidden');
+                    nextFillPhraseLogic();
+                    optionsContainerEl.querySelectorAll('button').forEach(btn => btn.disabled = false);
+                }, explanation, true); 
+
+
+            } else {
+                streak = 0;
+                timeLeft = Math.max(0, timeLeft - 15);
+                
+                if (blankEl) {
+                    blankEl.innerHTML = correctChar; 
+                    blankEl.className = 'text-red-600 font-bold animate-pulse';
+                }
+                
+                setTimeout(() => {
+                    nextFillPhraseLogic();
+                    optionsContainerEl.querySelectorAll('button').forEach(btn => btn.disabled = false);
+                }, 800); 
+            }
+            updateUI();
+        }
+        
+        // --- 模式二：文心測驗 (Reading Quiz) - 與上次相同 ---
+        
+        function nextQuizQuestion() {
+            if (QUIZ_INDEX_POOL.length === 0) {
+                gameComplete();
+                return;
+            }
+
+            const questionIndex = QUIZ_INDEX_POOL[0]; 
+            currentQuizQuestion = QUIZ_QUESTIONS[questionIndex];
+
+            phraseDisplayEl.innerHTML = `<p class="text-gray-500 text-base mb-2">【${currentQuizQuestion.topic}】</p><span class="text-xl">${currentQuizQuestion.q}</span>`;
+            phraseDisplayEl.style.textAlign = 'left'; 
+
+            renderQuizOptions(currentQuizQuestion);
+        }
+
+        function renderQuizOptions({ options }) {
+            optionsContainerEl.innerHTML = ''; 
+            optionsContainerEl.classList.remove('grid-cols-2');
+            optionsContainerEl.classList.add('grid-cols-1');
+
+            options.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.className = 'option-button font-bold py-3 px-4 rounded-xl transition duration-200 active:scale-95 col-span-1'; 
+                button.onclick = () => checkQuizAnswer(option, button); 
+                optionsContainerEl.appendChild(button);
+            });
+        }
+
+        function checkQuizAnswer(selectedOption, clickedButton) {
+            if (!isGameRunning) return;
+            optionsContainerEl.querySelectorAll('button').forEach(btn => btn.disabled = true);
+            
+            const correctOption = currentQuizQuestion.a;
+            const explanation = currentQuizQuestion.explanation;
+
+            let isCorrect = selectedOption === correctOption;
+
+            if (isCorrect) {
+                streak++;
+                score += SCORE_PER_CORRECT * streak;
+                timeLeft = Math.min(100, timeLeft + TIME_CORRECT_BONUS + Math.min(streak, 10));
+                
+                clickedButton.style.backgroundColor = '#10b981'; 
+                clickedButton.style.boxShadow = '0 4px #047857';
+
+                QUIZ_INDEX_POOL.shift(); 
+                
+                showMessage('答對了！積墨增加！', `答案：${correctOption}`, () => {
+                    messageBoxEl.classList.add('hidden');
+                    nextQuizQuestion();
+                    optionsContainerEl.querySelectorAll('button').forEach(btn => btn.disabled = false);
+                }, explanation);
+
+            } else {
+                streak = 0;
+                timeLeft = Math.max(0, timeLeft - 15);
+                
+                clickedButton.style.backgroundColor = '#ef4444'; 
+                clickedButton.style.boxShadow = '0 4px #b91c1c';
+                
+                optionsContainerEl.querySelectorAll('button').forEach(btn => {
+                    if (btn.textContent === correctOption) {
+                        btn.style.backgroundColor = '#f59e0b'; 
+                        btn.style.boxShadow = '0 4px #d97706';
+                    }
+                });
+                
+                const wrongIndex = QUIZ_INDEX_POOL.shift();
+                QUIZ_INDEX_POOL.push(wrongIndex);
+                
+                showMessage('可惜答錯了！請再接再厲！', `正確答案是：${correctOption}`, () => {
+                    messageBoxEl.classList.add('hidden');
+                    nextQuizQuestion();
+                    optionsContainerEl.querySelectorAll('button').forEach(btn => btn.disabled = false);
+                }, explanation);
+            }
+            updateUI();
+        }
+
+        // --- 通用 UI 更新 (省略，與上次相同) ---
+
+        function updateUI() {
+            scoreEl.textContent = score;
+            streakEl.textContent = streak;
+            streamTimerEl.style.width = `${timeLeft}%`;
+            
+            let total = 0;
+            let completed = 0;
+
+            if (activeMode === 'fill') {
+                total = ALL_CHARS.filter(char => !NON_GUESSABLE_CHARS.includes(char)).length;
+                completed = total - GUESSABLE_INDICES.length;
+            } else if (activeMode === 'quiz') {
+                total = QUIZ_QUESTIONS.length;
+                completed = total - QUIZ_INDEX_POOL.length;
+            }
+            progressCountEl.textContent = `${completed}/${total}`;
+
+            if (timeLeft < 25) {
+                streamTimerEl.style.background = 'linear-gradient(90deg, #b91c1c, #ef4444)'; 
+            } else if (timeLeft < 50) {
+                streamTimerEl.style.background = 'linear-gradient(90deg, #ca8a04, #f59e0b)'; 
+            } else {
+                streamTimerEl.style.background = 'linear-gradient(90deg, #1c7c59, #38bdf8)'; 
+            }
+        }
+
+        // --- 時間計數器 (省略，與上次相同) ---
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (!isGameRunning) {
+                    clearInterval(timerInterval);
+                    return;
+                }
+                
+                const decayModifier = 1 + (streak / 25); 
+                timeLeft -= TIME_DECAY_RATE * decayModifier;
+                
+                if (timeLeft <= 0) {
+                    timeLeft = 0;
+                    gameOver();
+                }
+                updateUI();
+            }, 50); 
+
+            updateUI();
+        }
+
+        // --- 頁面載入 (省略，與上次相同) ---
+
+        window.onload = () => {
+            initializeGuessableData(); 
+            initializeQuizData();
+            initGame();
+            showModeSelection();
+        };
+        
+    </script>
+
+</body>
+</html>
